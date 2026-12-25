@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enginio2D: build an engine, hear it run</title>
+<meta name="description" content="A four-stroke engine simulator for Mac, with Windows on the way. 47 engines, a full editor, and an exhaust note made from the simulated gas.">
+<meta name="theme-color" content="#ff4a34">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--c:#ff4a34;--ink:#0b0e14;--ink2:#151a23;--line:#2c3442;--fog:#e9edf2;--dim:#a9b3c3;--pad:clamp(20px,5vw,80px);--ease:cubic-bezier(.16,1,.3,1)}
+@property --c{syntax:"<color>";inherits:true;initial-value:#ff4a34}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:24px;transition:--c .7s var(--ease);scrollbar-color:var(--ink) var(--c)}
+body{font:400 17px/1.55 Archivo,sans-serif;color:var(--fog);background:var(--ink);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--ink);color:var(--c)}
+.dark ::selection{background:var(--c);color:var(--ink)}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+h1,h2{font-weight:800;font-stretch:112%;letter-spacing:-.03em;line-height:1;text-wrap:balance}
+h2{font-size:clamp(2.1rem,5vw,4rem)}
+p{max-width:66ch;text-wrap:pretty}
+ul{list-style:none;padding:0}
+img{display:block;width:100%;height:auto}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.field{background:var(--c);color:var(--ink)}
+.wrap{padding-inline:var(--pad);max-width:1520px;margin-inline:auto}
+
+header{display:flex;align-items:center;gap:28px;padding-block:22px;font-weight:600}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:800;font-stretch:108%;text-decoration:none;margin-right:auto}
+.logo svg{width:32px;height:23px}
+header nav{display:flex;gap:26px}
+header nav a{text-decoration:none}
+header nav a:hover{text-decoration:underline;text-decoration-thickness:2px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(24px,4vw,72px);align-items:center;padding-block:clamp(16px,3vw,44px) 40px}
+h1{font-size:clamp(3rem,7.4vw,6rem);letter-spacing:-.04em;line-height:.92}
+.lead{font-size:clamp(1.1rem,1.5vw,1.3rem);line-height:1.45;margin:26px 0 30px;max-width:34em;font-weight:500}
+.get{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:64px;padding:10px 24px;background:var(--ink);color:var(--c);text-decoration:none;font-weight:700;font-size:1.1rem;line-height:1.25;border-radius:6px;transition:translate .25s var(--ease),background .2s}
+.btn small{font-weight:500;font-size:.85rem;color:var(--fog)}
+.btn:hover{background:#1d2431;translate:0 -2px}
+.btn:active{translate:0 0}
+.btn.soon,.btn.soon:hover{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);translate:none}.btn.soon small{color:inherit}
+.soft{margin-top:14px;font-size:.95rem;font-weight:500}
+
+.dial{position:relative;max-width:520px;width:100%;justify-self:center}
+.dial svg{display:block;width:100%;overflow:visible}
+.dial text{font-family:Archivo,sans-serif;font-weight:700;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.start{position:absolute;left:50%;top:50%;translate:-50% -50%;width:31%;aspect-ratio:1;border-radius:50%;border:0;background:var(--ink);color:var(--c);font:800 clamp(1rem,1.7vw,1.35rem)/1.1 Archivo,sans-serif;font-stretch:108%;cursor:pointer;box-shadow:inset 0 2px 0 #ffffff24,0 10px 22px -8px #00000080;transition:scale .25s var(--ease)}
+.start:hover{scale:1.04}.start:active{scale:.96}
+.start:focus-visible{outline-color:var(--ink)}
+.out{position:absolute;left:0;right:0;bottom:2%;text-align:center;font-weight:800;line-height:1}
+.out b{font-size:clamp(2rem,4vw,3.2rem);font-stretch:112%;letter-spacing:-.03em}
+.out span{display:block;font-size:.95rem;font-weight:600;margin-top:4px}
+
+.pick{display:grid;grid-template-columns:repeat(6,1fr);border-top:2px solid var(--ink)}
+.pick button{all:unset;box-sizing:border-box;cursor:pointer;padding:16px 14px 20px;color:var(--ink);border-right:2px solid var(--ink);transition:background .2s,color .2s}
+.pick button:last-child{border-right:0}
+.pick b{display:block;font-weight:700;line-height:1.2}
+.pick span{font-size:.92rem;font-weight:500}
+.pick button:hover{background:#0b0e1418}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--c)}
+.pick button:focus-visible{outline:3px solid var(--ink);outline-offset:-6px}
+
+.shot{background:linear-gradient(var(--c) 0 34%,var(--ink) 34%)}
+.shot img{border-radius:10px;box-shadow:0 40px 80px -30px #000c}
+figcaption{color:var(--dim);margin-top:16px;font-size:.98rem}
+
+.does{padding-block:clamp(80px,11vw,170px);display:grid;gap:clamp(64px,9vw,130px)}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(24px,5vw,80px);align-items:center}
+.row.flip{grid-template-columns:minmax(0,8fr) minmax(0,5fr)}.row.flip>div{order:2}
+.row p{color:#c9d1dd;margin-top:20px}
+.row img{border-radius:8px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:0 48px}
+.keys div{display:flex;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.keys dt{display:flex;gap:6px;min-width:76px}
+.keys dd{margin:0}
+kbd{font:700 .95rem Archivo,sans-serif;min-width:34px;height:34px;padding:0 9px;display:grid;place-items:center;border-radius:5px;background:var(--c);color:var(--ink);box-shadow:inset 0 -3px 0 #0003}
+
+.garage{padding-block:clamp(72px,9vw,130px)}
+.garage>p{font-weight:500;font-size:1.15rem;margin-top:20px}
+.cols{columns:4 220px;column-gap:48px;margin-top:48px}
+.cols div{break-inside:avoid;padding-bottom:26px}
+.cols h3{font-size:1.45rem;font-weight:800;font-stretch:108%;letter-spacing:-.02em;line-height:1.15;margin-bottom:4px}
+.cols li{font-weight:500;line-height:1.5}
+
+.pale{background:var(--fog);color:var(--ink)}
+.acc{padding-block:clamp(72px,9vw,130px);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(32px,5vw,80px);align-items:start}
+.acc>div{position:sticky;top:40px}
+.acc p{margin-top:20px}
+.chart li,.chart .hd{display:grid;grid-template-columns:minmax(0,13em) 1fr 3.2em 3.2em;gap:14px;align-items:center;min-height:27px;font-size:.95rem;line-height:1.2}
+.chart li:hover{background:#0b0e1410}
+.chart .hd{font-weight:700;font-size:.88rem;padding-bottom:8px;border-bottom:2px solid var(--ink);align-items:end}
+.scale{display:flex;justify-content:space-between}
+.kw{text-align:right;font-weight:700}.pub{font-weight:400}
+.tr{position:relative;align-self:stretch;background:linear-gradient(#0b0e14,#0b0e14) 50%/2px 100% no-repeat,linear-gradient(#c9d1dc,#c9d1dc) 50%/20% 100% no-repeat}
+.tr i{position:absolute;top:50%;left:calc(50% + var(--d)*3.333%);width:13px;height:13px;border-radius:50%;background:var(--ink);translate:-50% -50%}
+.tr i.off{background:#d42a14}
+
+.road{padding-bottom:clamp(72px,9vw,130px)}
+.total{display:grid;grid-template-columns:repeat(45,1fr);gap:3px;margin:36px 0 14px}
+.total i{height:34px;background:#c4ccd8}.total i.on{background:var(--ink)}
+.legend{font-weight:500}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:56px clamp(32px,6vw,96px);margin-top:64px}
+.lanes h3,.app h3{font-size:1.6rem;font-weight:800;font-stretch:108%;letter-spacing:-.02em;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.lanes li{display:grid;grid-template-columns:1fr auto 4.6em;column-gap:18px;align-items:center;padding:14px 0;border-bottom:1px solid #b9c2cf}
+.lanes h4{font-size:1.05rem;font-weight:700;line-height:1.3}
+.lanes li p{grid-column:1;grid-row:2;font-size:.95rem;line-height:1.4;color:#3f4856}
+.steps{display:flex;gap:4px;grid-row:1/3;grid-column:2}
+.steps i{width:22px;height:12px;background:#c4ccd8}.steps i.on{background:var(--ink)}
+.lanes b{grid-row:1/3;grid-column:3;font-size:.95rem}
+.lanes b.s0{color:#4a5362;font-weight:500}
+.app{margin-top:56px}
+.app li{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #b9c2cf;font-weight:700}
+.app li:not(.on) b{font-weight:500;color:#4a5362}
+
+.dl{padding-block:clamp(72px,9vw,130px)}
+.os{display:grid;grid-template-columns:1fr 1fr;gap:48px clamp(32px,6vw,96px);margin-top:48px}
+.os .btn{width:100%;min-height:84px;font-size:1.4rem}
+.os .btn small{font-size:1rem}
+.os h3{font-size:1.15rem;margin:28px 0 8px}
+.os ol{padding-left:1.3em;display:grid;gap:6px;font-weight:500;max-width:60ch}
+.os p{font-weight:500;margin-top:24px}
+.note{margin-top:48px;font-weight:500}
+footer{padding-block:40px;color:var(--dim);font-size:.95rem;display:grid;gap:8px}
+footer p{max-width:90ch}
+
+@media(max-width:1000px){
+ .hero,.row,.row.flip,.acc,.lanes,.os{grid-template-columns:minmax(0,1fr)}
+ .row.flip>div{order:0}.acc>div{position:static}
+ .pick{grid-template-columns:repeat(3,1fr)}.pick button:nth-child(3){border-right:0}.pick button:nth-child(-n+3){border-bottom:2px solid var(--ink)}
+ .keys{grid-template-columns:1fr 1fr}
+ .dial{max-width:420px}
+}
+@media(max-width:640px){
+ header nav{display:none}
+ .btn{flex:1 1 100%}
+ .pick{grid-template-columns:1fr 1fr}.pick button:nth-child(3){border-right:2px solid}.pick button:nth-child(even){border-right:0}.pick button:nth-child(-n+4){border-bottom:2px solid var(--ink)}
+ .keys{grid-template-columns:1fr}
+ .chart li,.chart .hd{grid-template-columns:minmax(0,1fr) 3em 3em;gap:2px 10px;padding-block:7px}
+ .chart .tr,.chart .scale{grid-column:1/4;grid-row:2;height:16px}
+ .steps i{width:12px}.lanes li{column-gap:12px;grid-template-columns:1fr auto 4em}
+ .total{gap:1px}.total i{height:26px}
+ .shot .wrap{padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;transition:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="field">
+ <header class="wrap">
+  <a class="logo" href="#top"><svg viewBox="0 0 32 23" aria-hidden="true"><path fill="currentColor" d="M7 0h6L6 23H0zM16.500 0h6l-7 23h-6zM26 0h6l-7 23h-6z"/></svg>Enginio2D</a>
+  <nav aria-label="Page"><a href="#garage">Engines</a><a href="#accuracy">Accuracy</a><a href="#roadmap">Roadmap</a><a href="#download">Download</a></nav>
+ </header>
+ <main id="top">
+ <div class="hero wrap">
+  <div>
+   <h1>Build an engine. Hear it run.</h1>
+   <p class="lead">Enginio2D simulates a four-stroke engine as it turns: the gas in the pipes, the burn, the heat, the metal. The sound you hear is worked out from the gas leaving the exhaust.</p>
+   <div class="get">
+    <a class="btn" href="https://github.com/VikSn0w/enginio2d-download/releases/download/v0.1.0/Enginio2D-0.1.0-macos-arm64.zip">Download for Mac<small>Apple Silicon, macOS 13 or newer</small></a>
+    <span class="btn soon">Windows<small>Coming soon</small></span>
+   </div>
+   <p class="soft">Version 0.1, free. <a href="#download">How to open it the first time</a></p>
+  </div>
+  <div class="dial">
+   <svg viewBox="0 0 400 400" id="tach" aria-hidden="true"></svg>
+   <button class="start" id="start" type="button">Start</button>
+   <div class="out"><b id="rpm">0</b><span>rpm</span><span id="who">Ferrari F2004</span></div>
+  </div>
+ </div>
+ <div class="wrap"><div class="pick" role="group" aria-label="Choose an engine to hear"><button type="button" data-i="0" style="--c:#ff4a34" aria-pressed="true"><b>Ferrari F2004</b><span>3.0 V10, 2004</span></button><button type="button" data-i="1" style="--c:#f6bd16" aria-pressed="false"><b>Ducati Monster S4R</b><span>1.0 V-twin, 2004</span></button><button type="button" data-i="2" style="--c:#ff8b2b" aria-pressed="false"><b>Ford Mustang GT</b><span>5.0 V8, 2011</span></button><button type="button" data-i="3" style="--c:#cdd3da" aria-pressed="false"><b>Porsche 911 Carrera</b><span>3.6 flat-six, 2005</span></button><button type="button" data-i="4" style="--c:#86a8ff" aria-pressed="false"><b>Bugatti Veyron</b><span>8.0 W16, 2005</span></button><button type="button" data-i="5" style="--c:#93d8bb" aria-pressed="false"><b>Fiat 500 F</b><span>0.5 twin, 1965</span></button></div></div>
+</div>
+<div class="shot"><figure class="wrap">
+ <img id="screen" src="img/f2004.webp" width="1440" height="812" alt="Enginio2D running the Ferrari F2004, with the engine section, rev counter, gauges and pressure traces">
+ <figcaption>These are recordings made in the app, with the loudness evened out. Nothing is sampled from a real car.</figcaption>
+</figure></div>
+
+<div class="dark">
+<div class="does wrap">
+ <div class="row"><div><h2>Pick one of 47</h2><p>From a 1965 Fiat 500 to a Formula 1 V10, all drawn to one scale. Search by make, layout, size or revs, then press Enter to put one on the bench.</p></div><img src="img/garage.webp" width="1440" height="812" loading="lazy" alt="The garage, with engines grouped by make"></div>
+ <div class="row flip"><div><h2>Or specify your own</h2><p>Cylinders, bank angle, bore, stroke, cams, valves, throttles, turbos, header lengths, fuel, oil and gearing. Change a slider while it runs and you hear the difference. Then do a dyno pull to see what you gained.</p></div><img src="img/editor.webp" width="1440" height="812" loading="lazy" alt="The engine editor, showing the layout of a Ducati Monster S4R and its specification"></div>
+ <div><h2>Then drive it</h2><p style="color:#c9d1dd;margin:20px 0 32px">The clutch is yours. Let it up too fast at idle and the engine stalls. Drop it at 6,000 rpm and the tyres spin instead. Game controllers work too.</p><dl class="keys"><div><dt><kbd>S</kbd></dt><dd>Hold to start the engine</dd></div><div><dt><kbd>W</kbd></dt><dd>Throttle</dd></div><div><dt><kbd>B</kbd></dt><dd>Brake</dd></div><div><dt><kbd>C</kbd></dt><dd>Clutch</dd></div><div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Shift down, up</dd></div><div><dt><kbd>G</kbd></dt><dd>Garage</dd></div><div><dt><kbd>Tab</kbd></dt><dd>Engine editor</dd></div><div><dt><kbd>L</kbd></dt><dd>Hold for slow motion</dd></div><div><dt><kbd>V</kbd></dt><dd>Listen at the pipe or over the engine</dd></div><div><dt><kbd>R</kbd></dt><dd>Record the sound</dd></div><div><dt><kbd>I</kbd></dt><dd>Ignition</dd></div><div><dt><kbd>F11</kbd></dt><dd>Full screen</dd></div></dl></div>
+</div>
+</div>
+
+<div class="field" id="garage"><div class="garage wrap">
+ <h2>What's in the garage</h2>
+ <p>Every engine is a plain text file, so you can open one, change it and share it.</p>
+ <div class="cols"><div><h3>Alfa Romeo</h3><ul><li>147 GTA (2002)</li></ul></div><div><h3>BMW</h3><ul><li>M3 (2001)</li><li>R 1200 GS (2010)</li></ul></div><div><h3>Bugatti</h3><ul><li>Veyron 16.4 (2005)</li></ul></div><div><h3>Ducati</h3><ul><li>Monster 900 (1993)</li><li>Monster S4R (2004)</li><li>Monster S4RS (2006)</li><li>Panigale V4 (2018)</li><li>916 (1994)</li><li>Monster 800 i.e. (2003)</li><li>998 (2002)</li></ul></div><div><h3>Ferrari</h3><ul><li>Enzo</li><li>F40</li><li>F2004 (2004)</li></ul></div><div><h3>Fiat</h3><ul><li>Cinquecento Sporting (1997)</li><li>Panda 100HP (2006)</li><li>Cinquecento 900 i.e. (1997)</li><li>500 F (1965)</li></ul></div><div><h3>Ford</h3><ul><li>Mustang GT 5.0 (2011)</li></ul></div><div><h3>Honda</h3><ul><li>Civic 1.3 IMA (2003)</li><li>S2000 (1999)</li></ul></div><div><h3>KTM</h3><ul><li>690 Duke (2016)</li></ul></div><div><h3>Kawasaki</h3><ul><li>Ninja H2 (2015)</li></ul></div><div><h3>Lancia</h3><ul><li>Delta Integrale Evoluzione (1991)</li></ul></div><div><h3>Lotus</h3><ul><li>49 (1967)</li></ul></div><div><h3>McLaren</h3><ul><li>MP4/4 (1988)</li><li>F1 (1993)</li></ul></div><div><h3>Nissan</h3><ul><li>Skyline GT-R (1999)</li></ul></div><div><h3>Porsche</h3><ul><li>911 Carrera (2005)</li></ul></div><div><h3>Suzuki</h3><ul><li>Hayabusa (2008)</li></ul></div><div><h3>Toyota</h3><ul><li>Supra Turbo (1993)</li></ul></div><div><h3>Volkswagen</h3><ul><li>Polo 1.0 TSI 110 PS (2014)</li><li>Golf 1.9 TDI 130 PS (2001)</li></ul></div><div><h3>Yamaha</h3><ul><li>MT-10 (2022)</li><li>MT-09 (2014)</li></ul></div><div><h3>Generic</h3><ul><li>Stock 2.0 Inline-4</li><li>Turbo 2.0 Inline-4</li><li>Crossplane 5.0 V8</li><li>Flat-plane 4.5 V8</li><li>Naturally aspirated 3.0 Inline-6</li><li>Turbo 2.5 Flat-4</li><li>Race 6.0 V12</li><li>Blown methanol 7.0 V8</li><li>3.0 Inline-6 turbo diesel</li><li>600cc Inline-4 superbike</li><li>45 degree V-twin cruiser</li><li>Hydrogen 3.0 Inline-6</li></ul></div></div>
+</div></div>
+
+<div class="pale">
+<div class="acc wrap" id="accuracy">
+ <div><h2>How close it gets</h2>
+ <p>Peak power of 33 real engines, simulated against the published figure. 30 of them land within 3%, which is the shaded band.</p>
+ <p>They were tuned towards those figures, so this shows how well the simulator can match a real engine, not how well it predicts one it has never seen. The Formula 1 V10 is the furthest off, 12% short.</p></div>
+ <div class="chart"><div class="hd"><span>Engine</span><span class="scale" aria-hidden="true"><span>&minus;15%</span><span>Published</span><span>+15%</span></span><span class="kw">Sim. kW</span><span class="kw">Pub. kW</span></div><ul><li><span class="en">Nissan Skyline GT-R</span><span class="tr" aria-hidden="true"><i style="--d:3.40"></i></span><span class="kw">213<span class="vh"> kW simulated, </span></span><span class="kw pub">206<span class="vh"> kW published</span></span></li><li><span class="en">Lancia Delta Integrale Evoluzione</span><span class="tr" aria-hidden="true"><i style="--d:1.94"></i></span><span class="kw">158<span class="vh"> kW simulated, </span></span><span class="kw pub">155<span class="vh"> kW published</span></span></li><li><span class="en">Yamaha MT-10</span><span class="tr" aria-hidden="true"><i style="--d:1.64"></i></span><span class="kw">124<span class="vh"> kW simulated, </span></span><span class="kw pub">122<span class="vh"> kW published</span></span></li><li><span class="en">Alfa Romeo 147 GTA</span><span class="tr" aria-hidden="true"><i style="--d:1.63"></i></span><span class="kw">187<span class="vh"> kW simulated, </span></span><span class="kw pub">184<span class="vh"> kW published</span></span></li><li><span class="en">Kawasaki Ninja H2</span><span class="tr" aria-hidden="true"><i style="--d:1.36"></i></span><span class="kw">149<span class="vh"> kW simulated, </span></span><span class="kw pub">147<span class="vh"> kW published</span></span></li><li><span class="en">Honda S2000</span><span class="tr" aria-hidden="true"><i style="--d:1.13"></i></span><span class="kw">179<span class="vh"> kW simulated, </span></span><span class="kw pub">177<span class="vh"> kW published</span></span></li><li><span class="en">Ducati Monster S4RS</span><span class="tr" aria-hidden="true"><i style="--d:1.04"></i></span><span class="kw">97<span class="vh"> kW simulated, </span></span><span class="kw pub">96<span class="vh"> kW published</span></span></li><li><span class="en">Ferrari F40</span><span class="tr" aria-hidden="true"><i style="--d:0.85"></i></span><span class="kw">355<span class="vh"> kW simulated, </span></span><span class="kw pub">352<span class="vh"> kW published</span></span></li><li><span class="en">Ford Mustang GT 5.0</span><span class="tr" aria-hidden="true"><i style="--d:0.33"></i></span><span class="kw">308<span class="vh"> kW simulated, </span></span><span class="kw pub">307<span class="vh"> kW published</span></span></li><li><span class="en">Ducati Monster S4R</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">83<span class="vh"> kW simulated, </span></span><span class="kw pub">83<span class="vh"> kW published</span></span></li><li><span class="en">Fiat Cinquecento Sporting</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">40<span class="vh"> kW simulated, </span></span><span class="kw pub">40<span class="vh"> kW published</span></span></li><li><span class="en">Volkswagen Polo 1.0 TSI</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">81<span class="vh"> kW simulated, </span></span><span class="kw pub">81<span class="vh"> kW published</span></span></li><li><span class="en">Volkswagen Golf 1.9 TDI</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">96<span class="vh"> kW simulated, </span></span><span class="kw pub">96<span class="vh"> kW published</span></span></li><li><span class="en">Suzuki Hayabusa</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">145<span class="vh"> kW simulated, </span></span><span class="kw pub">145<span class="vh"> kW published</span></span></li><li><span class="en">Yamaha MT-09</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">85<span class="vh"> kW simulated, </span></span><span class="kw pub">85<span class="vh"> kW published</span></span></li><li><span class="en">KTM 690 Duke</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">54<span class="vh"> kW simulated, </span></span><span class="kw pub">54<span class="vh"> kW published</span></span></li><li><span class="en">Ducati Monster 800 i.e.</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">54<span class="vh"> kW simulated, </span></span><span class="kw pub">54<span class="vh"> kW published</span></span></li><li><span class="en">Ducati 998</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">92<span class="vh"> kW simulated, </span></span><span class="kw pub">92<span class="vh"> kW published</span></span></li><li><span class="en">Bugatti Veyron 16.4</span><span class="tr" aria-hidden="true"><i style="--d:0.00"></i></span><span class="kw">736<span class="vh"> kW simulated, </span></span><span class="kw pub">736<span class="vh"> kW published</span></span></li><li><span class="en">Ducati Panigale V4</span><span class="tr" aria-hidden="true"><i style="--d:-0.64"></i></span><span class="kw">156<span class="vh"> kW simulated, </span></span><span class="kw pub">157<span class="vh"> kW published</span></span></li><li><span class="en">Fiat 500 F</span><span class="tr" aria-hidden="true"><i style="--d:-0.76"></i></span><span class="kw">13.1<span class="vh"> kW simulated, </span></span><span class="kw pub">13.2<span class="vh"> kW published</span></span></li><li><span class="en">BMW M3</span><span class="tr" aria-hidden="true"><i style="--d:-0.79"></i></span><span class="kw">250<span class="vh"> kW simulated, </span></span><span class="kw pub">252<span class="vh"> kW published</span></span></li><li><span class="en">Ferrari Enzo</span><span class="tr" aria-hidden="true"><i style="--d:-1.03"></i></span><span class="kw">480<span class="vh"> kW simulated, </span></span><span class="kw pub">485<span class="vh"> kW published</span></span></li><li><span class="en">BMW R 1200 GS</span><span class="tr" aria-hidden="true"><i style="--d:-1.23"></i></span><span class="kw">80<span class="vh"> kW simulated, </span></span><span class="kw pub">81<span class="vh"> kW published</span></span></li><li><span class="en">Toyota Supra Turbo</span><span class="tr" aria-hidden="true"><i style="--d:-1.23"></i></span><span class="kw">240<span class="vh"> kW simulated, </span></span><span class="kw pub">243<span class="vh"> kW published</span></span></li><li><span class="en">Porsche 911 Carrera</span><span class="tr" aria-hidden="true"><i style="--d:-1.26"></i></span><span class="kw">236<span class="vh"> kW simulated, </span></span><span class="kw pub">239<span class="vh"> kW published</span></span></li><li><span class="en">Fiat Panda 100HP</span><span class="tr" aria-hidden="true"><i style="--d:-1.35"></i></span><span class="kw">73<span class="vh"> kW simulated, </span></span><span class="kw pub">74<span class="vh"> kW published</span></span></li><li><span class="en">McLaren MP4/4</span><span class="tr" aria-hidden="true"><i style="--d:-1.59"></i></span><span class="kw">496<span class="vh"> kW simulated, </span></span><span class="kw pub">504<span class="vh"> kW published</span></span></li><li><span class="en">Honda Civic 1.3 IMA</span><span class="tr" aria-hidden="true"><i style="--d:-1.64"></i></span><span class="kw">60<span class="vh"> kW simulated, </span></span><span class="kw pub">61<span class="vh"> kW published</span></span></li><li><span class="en">McLaren F1</span><span class="tr" aria-hidden="true"><i style="--d:-2.60"></i></span><span class="kw">449<span class="vh"> kW simulated, </span></span><span class="kw pub">461<span class="vh"> kW published</span></span></li><li><span class="en">Lotus 49</span><span class="tr" aria-hidden="true"><i style="--d:-2.63"></i></span><span class="kw">296<span class="vh"> kW simulated, </span></span><span class="kw pub">304<span class="vh"> kW published</span></span></li><li><span class="en">Ducati 916</span><span class="tr" aria-hidden="true"><i style="--d:-7.14" class=off></i></span><span class="kw">78<span class="vh"> kW simulated, </span></span><span class="kw pub">84<span class="vh"> kW published</span></span></li><li><span class="en">Ferrari F2004</span><span class="tr" aria-hidden="true"><i style="--d:-12.09" class=off></i></span><span class="kw">567<span class="vh"> kW simulated, </span></span><span class="kw pub">645<span class="vh"> kW published</span></span></li></ul></div>
+</div>
+<div class="road wrap" id="roadmap">
+ <h2>Roadmap: 62% there</h2>
+ <div class="total" id="total" role="img" aria-label="28 of 45 steps done"></div>
+ <p class="legend">28 of 45 steps done. Each part of the physics has three: it's <b>built</b>, it's <b>tested</b> automatically on every change, and it's <b>proven</b> against published results or real measurements. Crank twist, valve motion and oil films are off until you switch them on in the editor.</p>
+ <div class="lanes"><section><h3>Gas, heat and sound</h3><ul><li><h4>Pressure waves and pipe junctions</h4><p>Pulses travel, split and meet in every pipe, checked against exact solutions.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span><b class="s3">Proven</b></li><li><h4>Combustion</h4><p>A burned and an unburned zone, with leaks past the rings.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span><b class="s3">Proven</b></li><li><h4>Heat into the metal</h4><p>Pistons, liners, heads and coolant warm up as they should.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span><b class="s3">Proven</b></li><li><h4>Turbos and superchargers</h4><p>Needs measured maps of real turbines and blowers.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Intakes and fuel injection</h4><p>Needs measured transients from a real engine.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Tuned intakes and exhausts</h4><p>Needs pressure traces from a real pipe.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Engine management</h4><p>Needs the maps out of a real ECU.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Calibration lab</h4><p>Needs a second measured power curve to test itself on.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Exhaust sound</h4><p>Needs a recording of a real car at known revs and load.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Swirl and tumble in the cylinder</h4><p>The 3D flow bench still gives different answers on different grids.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i></span><b class="s1">Built</b></li></ul></section><div><section><h3>Metal, oil and the road</h3><ul><li><h4>Crank twist and engine shake</h4><p>Idle shake comes out 3.4 times the published figure.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Valve motion</h4><p>Needs a measured speed at which real valves start to float.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Oil films</h4><p>Warm friction is still too low.</p><span class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i></span><b class="s2">Tested</b></li><li><h4>Parts that bend and stretch</h4><p>Crank and rods first, then whole parts.</p><span class="steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i></span><b class="s0">Planned</b></li><li><h4>Suspension, tyres and handling</h4><p>Each wheel on its own, with a differential.</p><span class="steps" aria-hidden="true"><i class=""></i><i class=""></i><i class=""></i></span><b class="s0">Planned</b></li></ul></section><section class="app"><h3>More kinds of engine</h3><ul><li class="">Star engines, with the cylinders in a circle<b>Planned</b></li><li class="">Two-stroke engines<b>Planned</b></li><li class="">Wankel engines<b>Planned</b></li></ul></section><section class="app"><h3>The app</h3><ul><li class="on">47 engines in a garage<b>Done</b></li><li class="on">Engine editor, dyno and assignments<b>Done</b></li><li class="on">Mac download<b>Done</b></li><li class="">Windows download<b>Coming soon</b></li><li class="">Linux download<b>Planned</b></li></ul></section></div></div>
+</div>
+</div>
+
+<div class="field" id="download"><div class="dl wrap">
+ <h2>Download version 0.1</h2>
+ <div class="os">
+  <div><a class="btn" href="https://github.com/VikSn0w/enginio2d-download/releases/download/v0.1.0/Enginio2D-0.1.0-macos-arm64.zip">Mac<small>2.3 MB, Apple Silicon (M1 or newer), macOS 13 or newer</small></a>
+   <h3>Opening it the first time</h3>
+   <ol><li>Unzip it and move Enginio2D to Applications.</li><li>Open it. macOS says it can't check the app, because it isn't signed with a paid Apple account. Press Done.</li><li>Go to System Settings, Privacy &amp; Security, and press Open Anyway.</li></ol></div>
+  <div><span class="btn soon">Windows<small>Coming soon</small></span>
+   <p>The Windows version is being worked on, for Windows 10 and 11. It will be here when it's ready.</p></div>
+ </div>
+ <p class="note">Your designs and recordings are saved in a folder called Enginio2D in your home folder. Engines with 12 or 16 cylinders need a fast computer, and the sound breaks up if yours can't keep up.</p>
+</div></div>
+</main>
+<footer class="wrap dark"><p>Made by <a href="https://github.com/VikSn0w">VikSn0w</a>. Uses <a href="https://www.sfml-dev.org">SFML</a> and <a href="https://gitlab.com/libeigen/eigen">Eigen</a>. This page doesn't track you.</p><p>Car and motorcycle names belong to their makers, who have nothing to do with this project. The engines are simulations built from published figures and estimates.</p></footer>
+<script>
+const E=[{"k":"f2004","n":"Ferrari F2004","s":"3.0 V10, 2004","c":"#ff4a34","red":18800,"r":[4047,4017,3997,3968,3933,3940,3945,3944,3926,3910,3841,3776,3702,3640,3606,3570,3541,3537,3545,3559,3560,5364,7698,11765,14909,15543,14090,12704,11578,10624,9893,8852,7981,7091,6299,5717,5248,4931,4730,6739,10044,14416,18393,18854,17260,16127,14610,13172,12021,10883,9778,8725,8133,7216,6393,5797,5353,4971,4678,4473,4296,4184,4064,3978,3930,3901,3931,3939,3950,3976,3998,4103,4271,4616,5216,5895,6765,7471,8416,9607,10809,12113,13588,15021,16125,18066,18777,18773,18790,18859,18817,18871,18838,18804,18845,18793,18878,18896,18803,18793,18863,18862,18778,18864,18852,18813,18816,18827,18800,18799,18798,18872,18806,17742,16083,14567,13132,11931,10807,9723,8975,8075,7158,6318,5714,5280,4910,4641,4485,4317,4127,3963,3839,3695,3586,3552,3500,3433,3411,3416,3390,3386,3364,3361,3327]},{"k":"s4r","n":"Ducati Monster S4R","s":"1.0 V-twin, 2004","c":"#f6bd16","red":10000,"r":[1693,1657,1630,1671,1648,1617,1653,1622,1605,1616,1620,1567,1607,1570,1543,1555,1537,1505,1554,1524,1507,1542,1605,1761,2267,2456,2379,2288,2201,2117,2088,2098,2073,2014,1951,1897,1834,1768,1722,1644,1700,1877,2357,2692,2877,2783,2722,2628,2530,2437,2358,2270,2262,2213,2171,2097,2014,1937,1895,1847,1782,1736,1693,1638,1610,1589,1605,1580,1568,1556,1554,1622,1632,1725,1747,1853,1961,1982,2009,2178,2319,2461,2675,2884,3019,3292,3420,3813,4073,4334,4704,5024,5353,5758,6222,6734,7220,7642,8258,8526,9081,9636,10030,10015,10025,10005,10002,9982,10034,10034,10002,9978,10033,9839,9599,9411,9217,9071,8876,8705,8521,8329,8147,7981,7865,7686,7525,7349,7185,7042,6867,6758,6603,6463,6315,6156,6005,5862,5780,5643,5502,5365,5227,5103,4981]},{"k":"mustang","n":"Ford Mustang GT","s":"5.0 V8, 2011","c":"#ff8b2b","red":7000,"r":[1158,1157,1151,1143,1136,1125,1103,1076,1051,1038,1016,1007,989,983,973,962,959,954,945,949,947,940,1230,1752,2363,2537,2436,2319,2233,2110,2004,1947,1943,1827,1814,1766,1686,1594,1499,1459,1895,2261,2916,3667,3661,3512,3362,3258,3114,2987,2887,2754,2623,2534,2408,2297,2177,2072,1963,1849,1782,1672,1563,1472,1399,1314,1249,1206,1141,1077,1021,1000,991,1007,1017,1049,1089,1142,1214,1303,1376,1473,1562,1709,1845,2024,2259,2513,2823,3042,3477,3922,4418,4903,5443,5986,6380,6930,7002,7008,7009,7004,7009,6998,7003,7010,7004,7007,7010,6997,6988,7003,6996,6799,6564,6418,6331,6187,6049,5916,5791,5706,5590,5509,5400,5292,5186,5094,4992,4890,4819,4729,4626,4523,4418,4311,4200,4133,4015,3896,3777,3669,3551,3433,3351]},{"k":"porsche","n":"Porsche 911 Carrera","s":"3.6 flat-six, 2005","c":"#cdd3da","red":7300,"r":[804,769,798,801,789,775,771,761,769,786,789,791,782,768,759,760,724,736,749,758,756,762,1081,1572,2482,3204,2991,2771,2574,2473,2577,2447,2324,2177,2003,1917,1757,1635,1620,1537,2327,3137,4115,5196,5081,4831,4539,4225,3931,3694,3564,3383,3267,3073,2876,2657,2490,2308,2181,2051,1942,1801,1657,1611,1444,1380,1369,1298,1273,1219,1178,1126,1095,1010,1014,996,941,995,1006,1064,1183,1329,1512,1765,2122,2434,2700,3197,3771,4375,4938,5635,6134,6781,7286,7326,7299,7320,7320,7288,7327,7345,7292,7329,7282,7316,7291,7304,7288,7335,7324,7282,7348,7090,6717,6328,6109,5846,5561,5268,5075,4791,4559,4290,4038,3802,3563,3414,3207,3010,2815,2630,2467,2311,2144,2038,1933,1775,1700,1573,1429,1380,1379,1282,1218]},{"k":"veyron","n":"Bugatti Veyron","s":"8.0 W16, 2005","c":"#86a8ff","red":6500,"r":[1119,1107,1093,1084,1070,1057,1044,1033,1021,1012,1007,1001,997,994,993,994,995,997,1000,1002,1004,1048,1592,2026,2855,3162,2942,2713,2485,2376,2410,2382,2315,2231,2116,1992,1860,1724,1643,1686,2412,3301,4180,5177,5069,4757,4576,4284,4004,3734,3483,3275,3069,2952,2764,2598,2416,2236,2073,1931,1851,1723,1612,1520,1447,1395,1366,1346,1335,1323,1312,1303,1296,1291,1291,1294,1304,1324,1358,1406,1473,1524,1637,1793,1964,2198,2513,2811,3218,3494,3979,4507,5077,5659,6187,6510,6510,6529,6531,6512,6532,6495,6498,6521,6522,6506,6497,6509,6492,6488,6503,6502,6533,6161,5805,5601,5273,4961,4685,4469,4251,4009,3840,3602,3368,3166,2953,2755,2629,2458,2295,2159,2025,1905,1789,1679,1619,1529,1454,1395,1356,1331,1315,1293,1273]},{"k":"fiat500","n":"Fiat 500 F","s":"0.5 twin, 1965","c":"#93d8bb","red":5400,"r":[1092,1088,1085,1085,1076,1067,1060,1060,1052,1045,1045,1039,1033,1014,1008,1002,993,989,989,972,972,965,1097,1230,1360,1497,1459,1418,1372,1326,1286,1275,1261,1241,1216,1186,1157,1129,1101,1090,1201,1314,1435,1562,1510,1485,1444,1403,1367,1334,1327,1313,1279,1247,1207,1169,1139,1109,1097,1071,1050,1031,1018,1012,1011,1015,1002,1004,1006,1010,1015,1023,1027,1016,1025,1034,1046,1062,1079,1096,1118,1119,1153,1193,1233,1318,1451,1529,1614,1668,1857,1970,2064,2221,2375,2520,2671,2782,2993,3107,3286,3467,3646,3782,3965,4143,4213,4379,4563,4711,4821,4969,5122,5053,4980,4932,4872,4826,4743,4696,4630,4560,4532,4471,4406,4361,4288,4231,4175,4141,4071,4019,3969,3912,3869,3805,3738,3710,3651,3595,3551,3497,3438,3382,3357]}],$=i=>document.getElementById(i),tach=$('tach'),NS='http://www.w3.org/2000/svg';
+let cur=0,max=1,raf=0;const snd=new Audio();snd.preload='none';
+const A0=-135,A1=135,at=(v,r)=>{const a=(A0+(A1-A0)*v/max-90)*Math.PI/180;return[200+r*Math.cos(a),200+r*Math.sin(a)]};
+const arc=(a,b,r)=>{const[p,q]=[at(a,r),at(b,r)];return`M${p}A${r} ${r} 0 ${(b-a)/max*270>180?1:0} 1 ${q}`};
+function draw(e){
+ const step=e.red>14000?2000:1000;max=Math.ceil(e.red*1.06/step)*step;let s='';
+ for(let v=0;v<=max;v+=step/4){const big=v%step===0,[x,y]=at(v,184),[u,w]=at(v,big?158:172);s+=`<path d="M${x} ${y}L${u} ${w}" stroke="#0b0e14" stroke-width="${big?5:2}"/>`;
+  if(big){const[a,b]=at(v,136);s+=`<text x="${a}" y="${b}" font-size="21">${v/1000}</text>`}}
+ s+=`<path d="${arc(e.red,max,192)}" fill="none" stroke="#0b0e14" stroke-width="16"/><path d="${arc(0,e.red,192)}" fill="none" stroke="#0b0e14" stroke-width="3"/><g id="ndl"><path d="M196 200L198.500 26h3L204 200z" fill="#0b0e14"/></g>`;
+ tach.innerHTML=s;show(0)}
+function show(v){if(!$('ndl'))return;$('ndl').setAttribute('transform',`rotate(${A0+(A1-A0)*Math.min(v,max)/max} 200 200)`);$('rpm').textContent=Math.round(v/10)*10===0?'0':(Math.round(v/10)*10).toLocaleString('en')}
+function tick(){const r=E[cur].r,p=snd.currentTime/.05,i=Math.min(Math.floor(p),r.length-2);show(r[i]+(r[i+1]-r[i])*Math.min(p-i,1));raf=requestAnimationFrame(tick)}
+function stop(){cancelAnimationFrame(raf);snd.pause();$('start').textContent='Start';show(0)}
+function pick(i){stop();cur=i;const e=E[i];document.documentElement.style.setProperty('--c',e.c);document.querySelector('meta[name=theme-color]').content=e.c;
+ $('who').textContent=e.n;$('screen').src=`img/${e.k}.webp`;$('screen').alt=`Enginio2D running the ${e.n}, with the engine section, rev counter, gauges and pressure traces`;
+ document.querySelectorAll('.pick button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));draw(e);snd.src=`snd/${e.k}.m4a`}
+function start(){snd.currentTime=0;$('start').textContent='Stop';snd.play().then(()=>{cancelAnimationFrame(raf);tick()}).catch(()=>{stop();$('start').textContent="Can't play"})}
+$('start').onclick=()=>snd.paused?start():stop();snd.onended=stop;
+document.querySelectorAll('.pick button').forEach((b,i)=>b.onclick=()=>{pick(i);start()});
+pick(0);
+for(let i=0;i<45;i++){const n=document.createElement('i');if(i<28)n.className='on';$('total').append(n)}
+</script>
+</body>
+</html>
